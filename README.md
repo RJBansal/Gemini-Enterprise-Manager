@@ -49,7 +49,7 @@ The left sidebar organizes the console into **17 active modules across 5 operati
 ### ⚙️ Group 5: Operations & FinOps
 14. **Observability (`/observability`)**: Expandable sub-tabs for **Live Activity** (`/observability?tab=live`), **Operational Analytics** (`/observability?tab=operational`), and **Policy & Governance** (`/observability?tab=policy`), powered by Cloud Logging sinks, BigQuery (11 deployed SQL views, **`Main Tables`** zero-write query mode, `Validate Schemas & Views`, **High-Scale Acceleration (`gem_accel_user_activity`)**, **Trace Latency Percentiles `P50 / P95 ms`**, explicit Live vs. Simulated banner, and the **Agent Observability Policy Hub** with Terraform Eventarc Auto-Enabler & Agent Gateway Guidance).
 15. **Quota & Cost Estimator (`/quota`)**: Expandable sub-tabs for **Quota & Capacity Simulator** (`/quota?tab=quota` — 8 editions, Pacific midnight PT reset, **Single-User Quota Limit GA** simulator, Edition Entitlements, and live Cloud Monitoring polling) and **FinOps Cloud Billing** (`/quota?tab=finops` — query real BigQuery Cloud Billing Export MTD net spend protected by a zero-cost dry-run scan estimator + `5 GiB` `maximumBytesBilled` guardrail).
-16. **Licenses (`/licenses`)**: Manage Discovery Engine user seat assignments and billing allocations across **5 sub-tabs** (**User Assignments** `?tab=user_licenses` with IndexedDB cache + **`+ Assign Emails / CSV`** batch import, **Allocations (Billing)** `?tab=allocations`, **Auto-Licensing & Overage** `?tab=user_store_policy`, **Group Assignments** `?tab=group_assignments` across 4 Cloud Run regions with execution reports & HTTP 412 guard, and inline **Automated Pruner** `?tab=automated_pruner`), plus CSV / BigQuery Table export.
+16. **Licenses (`/licenses`)**: Manage Discovery Engine user seat assignments, billing allocations, and cross-organization lending across **7 sub-tabs** (**User Assignments** `?tab=user_licenses` with IndexedDB cache + **`+ Assign Emails / CSV`** batch import, **Allocations (Billing)** `?tab=allocations`, **Auto-Licensing & Overage** `?tab=user_store_policy`, **Group Assignments** `?tab=group_assignments` across 4 Cloud Run regions with execution reports & HTTP 412 guard, inline **Automated Pruner** `?tab=automated_pruner`, **Restrict Antigravity** `?tab=restrict_antigravity`, and **License Broker** `?tab=license_broker` for sharing seats across teams or organizations with recipient approval, read-only dashboard / Admin Mode toggle, client **Seats Received** view, and downloadable one-command setup kits), plus CSV / BigQuery Table export.
 17. **Backup & Recovery (`/backup`)**: Granular GCS (`gs://`) JSON snapshot and selective restore across 8 resource cards (`backupSchemaValidator.ts` validation, paginated GCS, 13-field Assistant settings restore, cross-instance datastore/connector/authorization rewriting, NotebookLM `:interactSources` fallback, and disaster recovery runbook).
 
 ---
@@ -149,6 +149,21 @@ gcloud run deploy gemini-enterprise-manager \
   --allow-unauthenticated \
   --set-env-vars GOOGLE_CLIENT_ID="[YOUR_CLIENT_ID].apps.googleusercontent.com"
 ```
+
+### Upgrading Existing GEM & Adding the Optional License Broker
+
+GEM is a stateless web app with no database of its own, so upgrading an existing Cloud Run deployment requires **no data migration**:
+
+1. **Pull the latest code** (`git pull`) and **redeploy GEM** with the exact same `gcloud run deploy gemini-enterprise-manager --source . ...` command above. All existing tabs stay unchanged and the new **License Broker** tab appears under **Licenses**.
+2. **Optional — Enable cross-project seat sharing (one-time per Buyer billing account):**
+   - Open **Licenses → License Broker → Setup & Downloads**.
+   - Download the **Buyer Broker Setup Kit (`.zip`)**, unzip it in Cloud Shell, and run `bash deploy.sh` (enables required APIs, builds the container image, and applies Terraform for Cloud Run, Firestore, Secret Manager, and Cloud Scheduler).
+   - Return to **Share Seats**, click **Find in Project**, select your billing account, and click **Connect**.
+3. **Optional — Automated idle-seat cleanup on a client project:**
+   - Clients can view received seats immediately (in GEM's **Seats Received** tab or at `<broker-url>/seats?project=<project-number>`) with zero installation.
+   - To automatically unassign unused seats and report aggregate zero-PII counts back to the buyer, download the **Client Auto-Cleanup & Usage Sync Kit (`.zip`)** from **Setup & Downloads** and run `bash deploy.sh` in the client project.
+
+See [docs/LICENSE_BROKER_DESIGN.md](docs/LICENSE_BROKER_DESIGN.md) for architecture and security details.
 
 ---
 
